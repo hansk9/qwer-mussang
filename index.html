@@ -173,7 +173,7 @@
     position: absolute; top: 12px; left: 12px;
     display: flex; align-items: center; gap: 10px;
     background: rgba(12, 10, 20, 0.82); border: 1px solid var(--border);
-    border-radius: 12px; padding: 8px 12px; backdrop-filter: blur(4px);
+    border-radius: 12px; padding: 8px 12px;
   }
   .hud-portrait {
     width: 48px; height: 48px; border-radius: 10px; object-fit: cover;
@@ -354,7 +354,7 @@
   /* Modals */
   .modal-backdrop {
     position: absolute; inset: 0; z-index: 30;
-    background: rgba(7, 5, 14, 0.84); backdrop-filter: blur(5px);
+    background: rgba(7, 5, 14, 0.9);
     display: flex; align-items: center; justify-content: center; padding: 16px;
   }
   .modal-backdrop.hidden { display: none !important; }
@@ -1176,12 +1176,16 @@
 
   // ===== CANVAS & INPUT =====
   const canvas = document.getElementById('game');
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { alpha: false });
   let viewW = 1280, viewH = 720;
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     viewW = window.innerWidth; viewH = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const maxPixels = 1920 * 1080 * 1.15;
+    if (viewW * viewH * dpr * dpr > maxPixels) {
+      dpr = Math.max(1, Math.sqrt(maxPixels / Math.max(1, viewW * viewH)));
+    }
     canvas.width = Math.floor(viewW * dpr); canvas.height = Math.floor(viewH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
@@ -3296,11 +3300,15 @@
 
   // ===== RENDER =====
   function render() {
-    ctx.clearRect(0, 0, viewW, viewH);
+    ctx.fillStyle = '#08060e';
+    ctx.fillRect(0, 0, viewW, viewH);
     if (!state) return;
     const st = STAGES[state.stageIdx];
     const sx = (Math.random() - 0.5) * state.shake + state.camKickX;
     const sy = (Math.random() - 0.5) * state.shake + state.camKickY;
+    const halfW = viewW * 0.5 + 180, halfH = viewH * 0.5 + 180;
+    const cullL = state.camX - halfW, cullR = state.camX + halfW;
+    const cullT = state.camY - halfH, cullB = state.camY + halfH;
 
     ctx.save();
     if (state.camZoomPunch > 0.005) {
@@ -3311,24 +3319,31 @@
     }
     ctx.translate(Math.round(viewW / 2 - state.camX + sx), Math.round(viewH / 2 - state.camY + sy));
 
-    // QWER Souls Stage Background (bg_stage1 ~ bg_stage3) with atmospheric arena contrast
+    // QWER Souls Stage Background (cropped strictly to visible viewport for fast full-screen FPS)
     const bgImg = IMGS[st.bgSprite];
-    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-      ctx.drawImage(bgImg, 0, 0, WORLD_W, WORLD_H);
+    const vx0 = Math.max(0, Math.floor(state.camX - viewW * 0.58 - 40));
+    const vy0 = Math.max(0, Math.floor(state.camY - viewH * 0.58 - 40));
+    const vx1 = Math.min(WORLD_W, Math.ceil(state.camX + viewW * 0.58 + 40));
+    const vy1 = Math.min(WORLD_H, Math.ceil(state.camY + viewH * 0.58 + 40));
+    const vw = vx1 - vx0, vh = vy1 - vy0;
+    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0 && vw > 0 && vh > 0) {
+      const srcX = (vx0 / WORLD_W) * bgImg.naturalWidth;
+      const srcY = (vy0 / WORLD_H) * bgImg.naturalHeight;
+      const srcW = (vw / WORLD_W) * bgImg.naturalWidth;
+      const srcH = (vh / WORLD_H) * bgImg.naturalHeight;
+      ctx.drawImage(bgImg, srcX, srcY, srcW, srcH, vx0, vy0, vw, vh);
       ctx.fillStyle = 'rgba(10, 7, 18, 0.42)';
-      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+      ctx.fillRect(vx0, vy0, vw, vh);
     } else {
-      const grad = ctx.createRadialGradient(WORLD_W / 2, WORLD_H / 2, 80, WORLD_W / 2, WORLD_H / 2, WORLD_W * 0.62);
-      grad.addColorStop(0, st.bgInner);
-      grad.addColorStop(1, st.bgOuter);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+      ctx.fillStyle = st.bgOuter;
+      ctx.fillRect(vx0, vy0, vw, vh);
     }
     ctx.strokeStyle = 'rgba(244, 204, 108, 0.25)'; ctx.lineWidth = 3;
     ctx.strokeRect(24, 24, WORLD_W - 48, WORLD_H - 48);
 
-    // Telegraphs
+    // Telegraphs (culled)
     for (const tg of state.telegraphs) {
+      if (tg.x + tg.r < cullL || tg.x - tg.r > cullR || tg.y + tg.r < cullT || tg.y - tg.r > cullB) continue;
       const r = tg.elapsed / tg.dur;
       ctx.fillStyle = 'rgba(224, 60, 78, 0.18)';
       ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r, 0, Math.PI * 2); ctx.fill();
@@ -3338,25 +3353,25 @@
       ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r, 0, Math.PI * 2); ctx.stroke();
     }
 
-    // Knocked-out enemies lying flat on the floor (Chodan Shun Goku Satsu aftermath!)
+    // Knocked-out enemies lying flat on the floor (zero ctx.filter for smooth 60fps!)
     for (const db of state.downedBodies) {
+      if (db.x < cullL || db.x > cullR || db.y < cullT || db.y > cullB) continue;
       const im = IMGS[db.sprite];
       if (!im || !im.complete || im.naturalWidth === 0) continue;
       ctx.save();
-      ctx.globalAlpha = Math.min(1, (db.life / db.maxLife) * 2.2) * 0.92;
-      // Ground shadow removed for clean visual
+      ctx.globalAlpha = Math.min(1, (db.life / db.maxLife) * 2.2) * 0.62;
       ctx.translate(db.x, db.y);
       ctx.rotate(db.rot);
       ctx.scale(db.facing, 1);
       const h = db.size * 0.92, w = (im.naturalWidth / im.naturalHeight) * h;
-      ctx.filter = 'brightness(0.75) saturate(0.7)';
       ctx.drawImage(im, -w / 2, -h / 2, w, h);
       ctx.restore();
     }
 
-    // Pickups (with bright golden aura & uniform aspect-preserved size across all 4 items)
+    // Pickups (culled, uniform aspect-preserved size across all 4 items)
     const ITEM_TARGET_SIZE = { item_whiskey: 34, item_mallang: 29, item_churu: 34, item_donut: 30 };
     for (const pk of state.pickups) {
+      if (pk.x < cullL || pk.x > cullR || pk.y < cullT || pk.y > cullB) continue;
       const bob = Math.sin(state.time * 6 + pk.x) * 4;
       const pulse = 0.55 + Math.sin(state.time * 8 + pk.x) * 0.25;
       ctx.save();
@@ -3384,10 +3399,14 @@
       ctx.restore();
     }
 
-    // Depth-sorted entities (Player + Turrets + Enemies)
+    // Depth-sorted visible entities only (Player + Turrets + Visible Enemies)
     const drawList = [{ y: state.player.y, type: 'player', obj: state.player }];
     for (const t of state.turrets) drawList.push({ y: t.y, type: 'turret', obj: t });
-    for (const e of state.enemies) drawList.push({ y: e.y, type: 'enemy', obj: e });
+    for (const e of state.enemies) {
+      if (e.x >= cullL && e.x <= cullR && e.y >= cullT && e.y <= cullB) {
+        drawList.push({ y: e.y, type: 'enemy', obj: e });
+      }
+    }
     drawList.sort((a, b) => a.y - b.y);
     for (const item of drawList) {
       if (item.type === 'enemy') drawEnemy(item.obj);
@@ -3395,8 +3414,9 @@
       else drawPlayer(item.obj);
     }
 
-    // Flying Ragdoll Bodies
+    // Flying Ragdoll Bodies (culled)
     for (const fb of state.flyingBodies) {
+      if (fb.x < cullL || fb.x > cullR || fb.y < cullT || fb.y > cullB) continue;
       const im = IMGS[fb.sprite];
       if (!im || !im.complete || im.naturalWidth === 0) continue;
       ctx.save();
@@ -3430,8 +3450,10 @@
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.r * 0.4, 0, Math.PI * 2); ctx.fill();
     }
 
-    // VFX (ZERO yellow neon zig-zag lines — painterly slashes, hand-drawn sprites, dust & impacts!)
+    // VFX (culled to visible viewport for fast rendering)
     for (const v of state.vfx) {
+      const vPad = Math.max(v.rad || 0, v.range || 0, v.len || 0, 140);
+      if (v.x + vPad < cullL || v.x - vPad > cullR || v.y + vPad < cullT || v.y - vPad > cullB) continue;
       const a = v.life / v.maxLife;
       ctx.save(); ctx.globalAlpha = a;
       if (v.type === 'slash') {
@@ -3854,11 +3876,14 @@
     ctx.rotate(eLean);
     ctx.translate(shiftX, 0);
     const bob = hop * (e.isBoss ? 10 : 8);
-    if (e.hitFlash > 0) ctx.filter = 'brightness(2.4)';
-    else if (e.freeze > 0) ctx.filter = 'hue-rotate(155deg) brightness(1.35)';
     if (im && im.complete && im.naturalWidth > 0) {
       const h = e.size, w = (im.naturalWidth / im.naturalHeight) * h;
       ctx.drawImage(im, -w / 2, -h + 6 - bob, w, h);
+      if (e.hitFlash > 0) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.72;
+        ctx.drawImage(im, -w / 2, -h + 6 - bob, w, h);
+      }
     }
     ctx.restore();
 
@@ -4025,10 +4050,15 @@
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
+  let hudAccum = 0;
   function loop(ts) {
     const dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
-    if (state && state.phase === 'playing') { update(dt); updateHud(); }
+    if (state && state.phase === 'playing') {
+      update(dt);
+      hudAccum += dt;
+      if (hudAccum >= 0.05) { hudAccum = 0; updateHud(); }
+    }
     render();
     if (state && state.phase !== 'ended') rafId = requestAnimationFrame(loop);
   }
