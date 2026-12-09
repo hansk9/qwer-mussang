@@ -461,7 +461,7 @@
       궁극기 <span class="kbd">R</span> ·
       합체기(1회) <span class="kbd">Space</span>
     </div>
-    <div class="creator-credit">Created by <span>Hansk9</span></div>
+    <div class="creator-credit">Created by <span>Hansk9</span> · v1.1</div>
   </div>
 
   <!-- In-Game HUD -->
@@ -1180,14 +1180,21 @@
   let viewW = 1280, viewH = 720;
 
   function resize() {
-    viewW = window.innerWidth; viewH = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const maxPixels = 1920 * 1080 * 1.15;
-    if (viewW * viewH * dpr * dpr > maxPixels) {
-      dpr = Math.max(1, Math.sqrt(maxPixels / Math.max(1, viewW * viewH)));
+    const cssW = Math.max(320, window.innerWidth);
+    const cssH = Math.max(240, window.innerHeight);
+    // Keep consistent arcade framing on large 1080p/QHD/4K monitors (prevents zooming out to all 210 enemies)
+    const viewScale = Math.max(1, cssH / 760, cssW / 1360);
+    viewW = Math.round(cssW / viewScale);
+    viewH = Math.round(cssH / viewScale);
+    // Cap internal backing-store resolution to ~1280x720 pixel budget for locked 60fps even on software/integrated GPUs
+    const maxPixels = 1280 * 720;
+    let renderScale = Math.min(window.devicePixelRatio || 1, 1.25);
+    if (viewW * viewH * renderScale * renderScale > maxPixels) {
+      renderScale = Math.sqrt(maxPixels / Math.max(1, viewW * viewH));
     }
-    canvas.width = Math.floor(viewW * dpr); canvas.height = Math.floor(viewH * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = Math.max(320, Math.round(viewW * renderScale));
+    canvas.height = Math.max(240, Math.round(viewH * renderScale));
+    ctx.setTransform(canvas.width / viewW, 0, 0, canvas.height / viewH, 0, 0);
   }
   window.addEventListener('resize', resize);
   resize();
@@ -1227,13 +1234,17 @@
 
   canvas.addEventListener('mousemove', (e) => {
     const r = canvas.getBoundingClientRect();
-    mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; mouse.active = true;
+    mouse.x = (e.clientX - r.left) * (viewW / Math.max(1, r.width));
+    mouse.y = (e.clientY - r.top) * (viewH / Math.max(1, r.height));
+    mouse.active = true;
   });
   canvas.addEventListener('mousedown', (e) => {
     sfx.unlock();
     if (!state || state.phase !== 'playing') return;
     const r = canvas.getBoundingClientRect();
-    mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; mouse.active = true;
+    mouse.x = (e.clientX - r.left) * (viewW / Math.max(1, r.width));
+    mouse.y = (e.clientY - r.top) * (viewH / Math.max(1, r.height));
+    mouse.active = true;
     if (e.button === 0) { mouse.down = true; tryNormalAttack(); }
     else if (e.button === 2) { trySkill(); }
   });
@@ -3319,21 +3330,30 @@
     }
     ctx.translate(Math.round(viewW / 2 - state.camX + sx), Math.round(viewH / 2 - state.camY + sy));
 
-    // QWER Souls Stage Background (cropped strictly to visible viewport for fast full-screen FPS)
-    const bgImg = IMGS[st.bgSprite];
+    // QWER Souls Stage Background (pre-baked dark pass + cropped strictly to visible viewport)
+    const bgRaw = IMGS[st.bgSprite];
+    if (!window._bgDarkCache) window._bgDarkCache = {};
+    let bgImg = window._bgDarkCache[st.bgSprite];
+    if (!bgImg && bgRaw && bgRaw.complete && bgRaw.naturalWidth > 0) {
+      const oc = document.createElement('canvas');
+      oc.width = bgRaw.naturalWidth; oc.height = bgRaw.naturalHeight;
+      const octx = oc.getContext('2d', { alpha: false });
+      octx.drawImage(bgRaw, 0, 0);
+      octx.fillStyle = 'rgba(10, 7, 18, 0.42)';
+      octx.fillRect(0, 0, oc.width, oc.height);
+      window._bgDarkCache[st.bgSprite] = bgImg = oc;
+    }
     const vx0 = Math.max(0, Math.floor(state.camX - viewW * 0.58 - 40));
     const vy0 = Math.max(0, Math.floor(state.camY - viewH * 0.58 - 40));
     const vx1 = Math.min(WORLD_W, Math.ceil(state.camX + viewW * 0.58 + 40));
     const vy1 = Math.min(WORLD_H, Math.ceil(state.camY + viewH * 0.58 + 40));
     const vw = vx1 - vx0, vh = vy1 - vy0;
-    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0 && vw > 0 && vh > 0) {
-      const srcX = (vx0 / WORLD_W) * bgImg.naturalWidth;
-      const srcY = (vy0 / WORLD_H) * bgImg.naturalHeight;
-      const srcW = (vw / WORLD_W) * bgImg.naturalWidth;
-      const srcH = (vh / WORLD_H) * bgImg.naturalHeight;
+    if (bgImg && bgImg.width > 0 && vw > 0 && vh > 0) {
+      const srcX = (vx0 / WORLD_W) * bgImg.width;
+      const srcY = (vy0 / WORLD_H) * bgImg.height;
+      const srcW = (vw / WORLD_W) * bgImg.width;
+      const srcH = (vh / WORLD_H) * bgImg.height;
       ctx.drawImage(bgImg, srcX, srcY, srcW, srcH, vx0, vy0, vw, vh);
-      ctx.fillStyle = 'rgba(10, 7, 18, 0.42)';
-      ctx.fillRect(vx0, vy0, vw, vh);
     } else {
       ctx.fillStyle = st.bgOuter;
       ctx.fillRect(vx0, vy0, vw, vh);
