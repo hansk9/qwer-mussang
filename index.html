@@ -20,9 +20,10 @@
 
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
   html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%;
+    margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh;
     overflow: hidden; background: var(--bg); color: var(--text);
     font-family: 'Noto Sans KR', system-ui, sans-serif;
+    overscroll-behavior: none;
   }
 
   #game-wrap { position: relative; width: 100%; height: 100%; overflow: hidden; }
@@ -401,22 +402,111 @@
   }
 
   #touch-pad {
-    position: absolute; bottom: 88px; left: 16px; z-index: 15;
-    width: 112px; height: 112px; border-radius: 50%;
-    background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.18);
-    display: none; touch-action: none;
+    position: absolute; bottom: 112px; left: 18px; z-index: 20;
+    width: 120px; height: 120px; border-radius: 50%;
+    background: rgba(16, 12, 28, 0.45); border: 2px solid rgba(244, 204, 108, 0.42);
+    display: none; pointer-events: auto; touch-action: none;
+    user-select: none; -webkit-user-select: none;
   }
+  #touch-pad .tp-dir {
+    position: absolute; font-size: 10px; color: rgba(244, 204, 108, 0.48);
+    pointer-events: none; line-height: 1;
+  }
+  #touch-pad .tp-u { top: 8px; left: 50%; transform: translateX(-50%); }
+  #touch-pad .tp-d { bottom: 8px; left: 50%; transform: translateX(-50%); }
+  #touch-pad .tp-l { left: 8px; top: 50%; transform: translateY(-50%); }
+  #touch-pad .tp-r { right: 8px; top: 50%; transform: translateY(-50%); }
   #touch-knob {
-    position: absolute; top: 50%; left: 50%; width: 44px; height: 44px;
-    margin: -22px 0 0 -22px; border-radius: 50%;
-    background: rgba(244, 204, 108, 0.55); border: 2px solid var(--gold);
+    position: absolute; top: 50%; left: 50%; width: 46px; height: 46px;
+    margin: -23px 0 0 -23px; border-radius: 50%; pointer-events: none;
+    background: rgba(244, 204, 108, 0.62); border: 2px solid var(--gold);
   }
   .creator-credit {
     margin-top: 6px; font-size: 0.74rem; color: rgba(212, 200, 232, 0.56);
     letter-spacing: 0.06em; text-align: center;
   }
   .creator-credit span { color: rgba(244, 204, 108, 0.82); font-weight: 700; }
-  @media (pointer: coarse) { #touch-pad { display: block; } }
+  @media (pointer: coarse) {
+    #touch-pad { display: block; }
+    .skill-btn { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+    .controls-hint { display: none; }
+  }
+  /* Foldable inner screen (~768px) & tablets / phones */
+  @media (max-width: 900px), (max-height: 760px) {
+    .screen { justify-content: flex-start; padding: 12px 10px 26px; }
+    .title-logo { margin-bottom: 6px; }
+    .title-logo-img { height: clamp(64px, 14vw, 118px); }
+    .lobby-top-bar { margin-bottom: 8px; gap: 6px; }
+    .pill { padding: 4px 10px; font-size: 0.74rem; }
+    .hero-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .hero-card { padding: 8px 6px; border-radius: 11px; }
+    .hero-sprite-stage { height: 90px; margin-bottom: 4px; }
+    .hero-card img { height: 78px; }
+    .hero-card img.tall-hina { height: 92px; }
+    .hero-card img.tall-siyeon { height: 88px; }
+    .hero-name { font-size: 0.94rem; }
+    .hero-tag { font-size: 0.66rem; padding: 2px 7px; }
+    .support-bar { padding: 7px 9px; gap: 6px; margin-bottom: 8px; }
+    .support-bar-label { width: 100%; text-align: center; margin: 0; font-size: 0.76rem; }
+    .sup-chip { padding: 4px 9px 4px 5px; font-size: 0.74rem; gap: 5px; }
+    .sup-chip img { width: 22px; height: 22px; }
+    .synergy-pill { margin-left: 0; width: 100%; text-align: center; font-size: 0.74rem; padding: 3px 8px; }
+    .hero-detail-box { padding: 9px 11px; margin-bottom: 10px; gap: 5px; }
+    .skill-desc-row { font-size: 0.76rem; gap: 6px; align-items: flex-start; }
+    .skill-badge { font-size: 0.66rem; padding: 2px 6px; }
+    .btn { padding: 9px 20px; font-size: 0.9rem; }
+
+    /* In-game HUD compact layout (zero overlap on Fold 6 inner 768px & standard phones) */
+    .hud-tl { top: 8px; left: 8px; padding: 5px 8px; gap: 7px; border-radius: 10px; }
+    .hud-portrait { width: 36px; height: 36px; border-radius: 8px; }
+    .bars { min-width: 112px; gap: 4px; }
+    .bar-wrap { height: 12px; }
+    .bar-label { font-size: 0.6rem; padding: 0 5px; }
+    .hud-tr { top: 8px; right: 8px; gap: 4px; }
+    .icon-btn { padding: 4px 7px; font-size: 0.7rem; }
+    .ko-box { padding: 4px 8px; }
+    .ko-num { font-size: 1.2rem; }
+    .ko-label { font-size: 0.58rem; }
+    .combo-num { font-size: 1rem; }
+    .hud-tc { top: 64px; max-width: 92vw; }
+    .floor-badge { font-size: 0.72rem; padding: 3px 11px; max-width: 90vw; overflow: hidden; text-overflow: ellipsis; }
+    .boss-bar-box { width: min(360px, 88vw); padding: 4px 8px; }
+    .boss-name { font-size: 0.72rem; }
+
+    /* Move squad strip cleanly under HP bar so bottom-left is 100% free for touch joystick */
+    .hud-bl { top: 64px; left: 8px; bottom: auto; gap: 3px; }
+    .squad-label { display: none; }
+    .ally-slot { width: 40px; height: 40px; border-radius: 8px; }
+    .ally-slot img { width: 32px; height: 32px; }
+    .ally-slot .slot-tag { font-size: 0.48rem; }
+    .ally-slot .empty-txt { font-size: 0.48rem; }
+
+    /* Ergonomic bottom-left touch stick & bottom-right 2-row action pad */
+    #touch-pad { bottom: 16px; left: 14px; width: 114px; height: 114px; }
+    .hud-br {
+      bottom: 14px; right: 12px;
+      display: grid; grid-template-columns: repeat(3, 52px); gap: 6px;
+      align-items: center; justify-items: center;
+    }
+    .skill-btn { width: 52px; height: 52px; border-radius: 11px; }
+    .skill-btn .sk-key { font-size: 0.56rem; }
+    .skill-btn .sk-name { font-size: 0.6rem; }
+  }
+  /* Narrow cover screen (Galaxy Z Fold 6 cover ~344px) */
+  @media (max-width: 440px) {
+    .hud-portrait { width: 30px; height: 30px; }
+    .bars { min-width: 90px; }
+    .hud-tc { top: 56px; }
+    .hud-bl { top: 90px; }
+    .ally-slot { width: 34px; height: 34px; }
+    .ally-slot img { width: 26px; height: 26px; }
+    #touch-pad { bottom: 14px; left: 10px; width: 102px; height: 102px; }
+    #touch-knob { width: 40px; height: 40px; margin: -20px 0 0 -20px; }
+    .hud-br { bottom: 12px; right: 8px; grid-template-columns: repeat(3, 46px); gap: 5px; }
+    .skill-btn { width: 46px; height: 46px; border-radius: 10px; }
+    .skill-btn .sk-key { font-size: 0.52rem; }
+    .skill-btn .sk-name { font-size: 0.54rem; }
+  }
 </style>
 </head>
 <body>
@@ -461,7 +551,7 @@
       궁극기 <span class="kbd">R</span> ·
       합체기(1회) <span class="kbd">Space</span>
     </div>
-    <div class="creator-credit">Created by <span>Hansk9</span> · v1.1</div>
+    <div class="creator-credit">Created by <span>Hansk9</span> · v1.3</div>
   </div>
 
   <!-- In-Game HUD -->
@@ -514,7 +604,7 @@
       <button id="btn-act-chg" class="skill-btn"><span class="sk-key">Space</span><span id="sk-super-name" class="sk-name">합체기 1/1</span><div id="cd-chg" class="sk-cd"></div></button>
     </div>
 
-    <div id="touch-pad"><div id="touch-knob"></div></div>
+    <div id="touch-pad"><span class="tp-dir tp-u">▲</span><span class="tp-dir tp-d">▼</span><span class="tp-dir tp-l">◀</span><span class="tp-dir tp-r">▶</span><div id="touch-knob"></div></div>
   </div>
 
   <!-- Support Recruit Modal (Stage 1 Clear) -->
@@ -1180,23 +1270,29 @@
   let viewW = 1280, viewH = 720;
 
   function resize() {
-    const cssW = Math.max(320, window.innerWidth);
+    const cssW = Math.max(240, window.innerWidth);
     const cssH = Math.max(240, window.innerHeight);
-    // Keep consistent arcade framing on large 1080p/QHD/4K monitors (prevents zooming out to all 210 enemies)
-    const viewScale = Math.max(1, cssH / 760, cssW / 1360);
-    viewW = Math.round(cssW / viewScale);
-    viewH = Math.round(cssH / viewScale);
-    // Cap internal backing-store resolution to ~1280x720 pixel budget for locked 60fps even on software/integrated GPUs
+    // Preserve EXACT 1:1 aspect ratio on every screen (Desktop, Fold 6 cover 344px, Fold 6 inner 768px, portrait & landscape)
+    let viewScale = Math.max(1, cssH / 760, cssW / 1360);
+    // On narrow portrait phones (e.g. Fold 6 cover screen), zoom out gently so left/right visibility stays comfortable
+    if (cssW < 560) viewScale = Math.min(viewScale, cssW / 540);
+    viewW = cssW / viewScale;
+    viewH = cssH / viewScale;
+    // Uniform pixel budget (~1280x720) — scale width & height identically so sprites are NEVER stretched!
     const maxPixels = 1280 * 720;
-    let renderScale = Math.min(window.devicePixelRatio || 1, 1.25);
-    if (viewW * viewH * renderScale * renderScale > maxPixels) {
-      renderScale = Math.sqrt(maxPixels / Math.max(1, viewW * viewH));
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    let cw = cssW * dpr, ch = cssH * dpr;
+    if (cw * ch > maxPixels) {
+      const k = Math.sqrt(maxPixels / (cw * ch));
+      cw *= k; ch *= k;
     }
-    canvas.width = Math.max(320, Math.round(viewW * renderScale));
-    canvas.height = Math.max(240, Math.round(viewH * renderScale));
+    canvas.width = Math.max(1, Math.round(cw));
+    canvas.height = Math.max(1, Math.round(ch));
     ctx.setTransform(canvas.width / viewW, 0, 0, canvas.height / viewH, 0, 0);
   }
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
   resize();
 
   const keys = {};
@@ -1254,9 +1350,32 @@
   const touchPad = document.getElementById('touch-pad');
   const touchKnob = document.getElementById('touch-knob');
   let touchId = null;
-  touchPad.addEventListener('touchstart', (e) => { sfx.unlock(); const t = e.changedTouches[0]; touchId = t.identifier; updateTouch(t); }, { passive: true });
-  touchPad.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) if (t.identifier === touchId) updateTouch(t); }, { passive: true });
-  touchPad.addEventListener('touchend', () => { touchId = null; touchMove.dx = 0; touchMove.dy = 0; touchKnob.style.transform = 'translate(0px,0px)'; });
+  let touchAtkHeld = false;
+  function resetTouchPad(e) {
+    for (const t of e.changedTouches) {
+      if (t.identifier === touchId) {
+        touchId = null; touchMove.dx = 0; touchMove.dy = 0;
+        touchKnob.style.transform = 'translate(0px,0px)';
+      }
+    }
+  }
+  touchPad.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    sfx.unlock();
+    mouse.active = false;
+    if (touchId === null && e.changedTouches.length > 0) {
+      const t = e.changedTouches[0];
+      touchId = t.identifier;
+      updateTouch(t);
+    }
+  }, { passive: false });
+  touchPad.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    mouse.active = false;
+    for (const t of e.changedTouches) if (t.identifier === touchId) updateTouch(t);
+  }, { passive: false });
+  touchPad.addEventListener('touchend', resetTouchPad, { passive: true });
+  touchPad.addEventListener('touchcancel', resetTouchPad, { passive: true });
   function updateTouch(t) {
     const r = touchPad.getBoundingClientRect();
     let dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
@@ -1332,11 +1451,24 @@
   document.getElementById('btn-mute').addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); syncMuteButtons(); });
   document.getElementById('btn-start-run').addEventListener('click', () => { sfx.unlock(); startRun(selectedHeroId); });
 
-  document.getElementById('btn-act-atk').addEventListener('click', () => { sfx.unlock(); if (state && state.phase === 'playing') tryNormalAttack(); });
-  document.getElementById('btn-act-chg').addEventListener('click', () => { sfx.unlock(); if (state && state.phase === 'playing') trySuperUltimate(); });
-  document.getElementById('btn-act-dash').addEventListener('click', () => { sfx.unlock(); if (state && state.phase === 'playing') tryDash(); });
-  document.getElementById('btn-act-skill').addEventListener('click', () => { sfx.unlock(); if (state && state.phase === 'playing') trySkill(); });
-  document.getElementById('btn-act-musou').addEventListener('click', () => { sfx.unlock(); if (state && state.phase === 'playing') tryMusou(); });
+  const bindActionBtn = (id, fn, holdAtk = false) => {
+    const el = document.getElementById(id);
+    el.addEventListener('touchstart', (e) => {
+      e.preventDefault(); sfx.unlock(); mouse.active = false;
+      if (holdAtk) touchAtkHeld = true;
+      if (state && state.phase === 'playing') fn();
+    }, { passive: false });
+    if (holdAtk) {
+      el.addEventListener('touchend', () => { touchAtkHeld = false; }, { passive: true });
+      el.addEventListener('touchcancel', () => { touchAtkHeld = false; }, { passive: true });
+    }
+    el.addEventListener('click', () => { sfx.unlock(); if (state && state.phase === 'playing') fn(); });
+  };
+  bindActionBtn('btn-act-atk', tryNormalAttack, true);
+  bindActionBtn('btn-act-chg', trySuperUltimate);
+  bindActionBtn('btn-act-dash', tryDash);
+  bindActionBtn('btn-act-skill', trySkill);
+  bindActionBtn('btn-act-musou', tryMusou);
   document.getElementById('btn-pause').addEventListener('click', togglePause);
   document.getElementById('btn-quit').addEventListener('click', returnToLobby);
   document.getElementById('btn-retry').addEventListener('click', () => { document.getElementById('modal-result').classList.add('hidden'); startRun(selectedHeroId); });
@@ -2726,7 +2858,7 @@
     p.shieldTimer = Math.max(0, p.shieldTimer - dt);
     if (p.comboReset > 0) { p.comboReset -= dt; if (p.comboReset <= 0) p.comboStep = 0; }
 
-    if ((mouse.down || keys['KeyQ'] || keys['KeyJ']) && p.atkCd <= 0) tryNormalAttack();
+    if ((mouse.down || touchAtkHeld || keys['KeyQ'] || keys['KeyJ']) && p.atkCd <= 0) tryNormalAttack();
 
     if (p.dashTimer > 0) {
       p.dashTimer -= dt;
